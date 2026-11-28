@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: 'Proxmox Bookstore Dashboards'
+    orgId: 1
+    folder: 'Proxmox Private Cloud'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

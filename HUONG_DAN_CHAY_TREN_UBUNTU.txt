@@ -1,0 +1,198 @@
+================================================================================
+   HUONG DAN CHI TIET CACH CHAY DU AN BOOKSTORE (FULL 6 BAI PROXMOX + DO AN)
+                      TREN MAY AO UBUNTU LINUX (VMWARE)
+================================================================================
+
+PHAN 1: CHUAN BI MAY AO UBUNTU TREN VMWARE
+--------------------------------------------------------------------------------
+De he thong chay muot ma, on dinh (Docker + Laravel + PostgreSQL + RAID 1 +
+ZFS + NFS + iSCSI + LXC + Prometheus + Grafana), cau hinh may ao Ubuntu nen dat:
+  - He dieu hanh : Ubuntu 22.04 LTS hoac Ubuntu 24.04 LTS (Desktop hoac Server)
+  - CPU          : Toi thieu 2 cores (Khuyen nghi 4 cores)
+  - RAM          : Toi thieu 4 GB (Khuyen nghi 6 GB - 8 GB)
+  - O cung       : Trong it nhat 20 GB (de tao o ao RAID 1, ZFS, iSCSI, Docker)
+  - Mang (NIC)   : De che do NAT hoac Bridged (bat buoc co Internet de tai goi)
+
+================================================================================
+PHAN 2: CHUYEN THU MUC DU AN TU WINDOWS SANG UBUNTU
+--------------------------------------------------------------------------------
+Chon 1 trong 3 cach sau:
+
+  Cach 1 (Don gian nhat - Keo tha / Copy-Paste):
+    - Tren Windows, nen thu muc D:\test-bookkistore-main thanh file .zip
+      (hoac copy truc tiep thu muc).
+    - Keo tha vao man hinh Desktop cua may ao Ubuntu.
+    - Neu la file .zip, trong Ubuntu bam chuot phai -> Extract Here.
+
+  Cach 2 (Dung VMware Shared Folders):
+    - Vao VMware -> VM -> Settings -> Options -> Shared Folders -> Always enabled.
+    - Add thu muc D:\test-bookkistore-main.
+    - Trong Ubuntu mo Terminal va copy ra Home:
+        cp -r /mnt/hgfs/test-bookkistore-main ~/test-bookkistore-main
+
+  Cach 3 (Dung WinSCP / SSH):
+    - Trong Ubuntu cai SSH: sudo apt update && sudo apt install -y openssh-server
+    - Xem IP Ubuntu: ip a
+    - Mo WinSCP tren Windows, ket noi vao IP Ubuntu va keo thu muc sang ~/
+
+================================================================================
+PHAN 3: MO TERMINAL VA CAP QUYEN THUC THI
+--------------------------------------------------------------------------------
+1. Mo Terminal tren Ubuntu (Nhan to hop phim: Ctrl + Alt + T).
+2. Di chuyen vao thu muc du an (thay duong dan theo noi ban luu):
+
+   cd ~/test-bookkistore-main
+   (Hoac neu ban de ngoai Desktop thi go: cd ~/Desktop/test-bookkistore-main)
+
+3. Kiem tra thay du file (run_all_full.sh, compose.ha.yaml, scripts/...):
+
+   ls -la
+
+4. Cap quyen thuc thi cho toan bo script:
+
+   chmod +x start.sh run_all_full.sh scripts/*.sh
+
+================================================================================
+PHAN 4: CHAY HE THONG (CHON CACH 1 HOAC CACH 2)
+--------------------------------------------------------------------------------
+
+>>> CACH 1 (KHUYEN NGHI - NHANH NHAT): CHAY TRON BO 1 LENH DUY NHAT <<<
+
+   bash run_all_full.sh
+
+* LUU Y KHI CHAY:
+  - Khi he thong hoi "[sudo] password for ...:", ban go mat khau dang nhap
+    Ubuntu roi nhan Enter (khi go mat khau se KHONG hien dau sao * la binh thuong).
+  - Lan dau chay mat khoang 5 - 10 phut (tuy toc do mang) de tu dong:
+      [1/9] Cai Docker, LXD/LXC, RAID 1, Bonding bond0, Bridge vmbr0, VLAN 10/20/30
+      [2/9] Cai ZFS RAID1 Mirror Pool (zfspool) va tao ZFS Snapshot
+      [3/9] Cai dat va mount Shared Storage NFS (/mnt/truenas-storage)
+      [4/9] Cai dat va mount Shared Storage iSCSI + LVM (/mnt/truenas-iscsi) + FIO
+      [5/9] Build & bat Cum HA 2 Web Nodes + Nginx LB + Prometheus + Grafana
+      [6/9] Bat Firewall UFW (khoa cong DB 5432), tao SSH Key, lap lich Cron Backup
+      [7/9] Chay sao luu 3-2-1 ma hoa AES-256 (Database + Web/App Daily)
+      [8/9] Tu dong xuat file minh chung bao cao: docs/KET_QUA_NGHIEM_THU_THUC_TE.md
+      [9/9] Chay kiem tra nghiem thu toan dien verify_all.sh
+
+--------------------------------------------------------------------------------
+
+>>> CACH 2: CHAY TUNG BUOC RIENG LE (DE THUC HANH / DEMO TUNG BAI) <<<
+
+  Buoc 1 - Bai 1, 2, 3 (He thong, RAID 1, Bonding, Bridge, VLAN 10/20/30, LXC):
+    sudo bash scripts/setup_system.sh
+
+  Buoc 2 - Bai 2 Lab 2.8 (ZFS RAID1 Mirror Pool + ZFS Snapshot):
+    sudo bash scripts/setup_zfs_storage.sh
+
+  Buoc 3 - Bai 4 (TrueNAS NFS Shared Storage):
+    bash scripts/setup_truenas_storage.sh
+    (Nhap IP TrueNAS that neu co, hoac nhan ENTER de dung che do NFS Lab tu dong)
+
+  Buoc 4 - Bai 4 (TrueNAS iSCSI Block Storage + LVM + Benchmark FIO):
+    sudo bash scripts/setup_iscsi_storage.sh
+    (Nhap IP TrueNAS that neu co, hoac nhan ENTER de dung che do iSCSI Lab tu dong)
+
+  Buoc 5 - Bai 3 & Bai 5 (Bat Cum HA 2 Web Nodes + Nginx LB + Monitoring):
+    bash scripts/setup_ha_cluster.sh
+
+  Buoc 6 - Bai 6 (Bat Firewall UFW + SSH Key ED25519 + Cron Backup Policy):
+    sudo bash scripts/setup_security_firewall.sh
+
+  Buoc 7 - Bai 4 & Bai 6 (Chay Sao luu 3-2-1 Ma hoa AES-256):
+    bash scripts/backup_boddb.sh
+    bash scripts/backup_webapp_daily.sh
+
+  Buoc 8 - Kiem tra Nghiem thu Toan bo 6 Bai hoc:
+    bash scripts/verify_all.sh
+
+================================================================================
+PHAN 5: MO TRINH DUYET KIEM TRA CAC DICH VU DANG CHAY
+--------------------------------------------------------------------------------
+Mo Firefox hoac Chrome trong Ubuntu (hoac tu Windows thay localhost bang IP Ubuntu):
+
+  1. Website Bookstore (Nginx HA Load Balancer):
+     http://localhost:8080
+
+  2. Kiem tra Live HA Health & Node dang xu ly (Nhan F5 vai lan de thay doi node):
+     http://localhost:8080/health
+     (Se hien JSON: "status": "healthy", "web_node": "bookstore-web1" / "bookstore-web2")
+
+  3. Giam sat Container (cAdvisor Telemetry):
+     http://localhost:8088
+
+  4. He thong Thu thap chi so (Prometheus Metrics):
+     http://localhost:9090
+     (Vao menu Status -> Targets se thay 3 target UP)
+
+  5. Giao dien Dashboard Giam sat (Grafana):
+     http://localhost:3000
+     - Tai khoan: admin
+     - Mat khau : admin (bam Skip neu hoi doi mat khau)
+     - Xem Dashboard dung san:
+       Menu trai -> Dashboards -> Thu muc "Proxmox Private Cloud"
+       -> Bam "Proxmox 2026 - Bookstore Private Cloud HA Overview"
+       (Co san 6 bieu do CPU, RAM, Disk, Network RX/TX, Container CPU/RAM)
+
+================================================================================
+PHAN 6: CAC LENH DEMO QUAY VIDEO & NOP DO AN CUOI KY (DAT 100/100 DIEM)
+--------------------------------------------------------------------------------
+1. Demo HA Failover (Tat dot ngot Web Node 1 -> Web van chay 0% downtime):
+     bash scripts/test_ha_failover.sh
+
+2. Demo Disaster Recovery (Xoa trang bang books -> Giai ma AES-256 -> Phuc hoi 100%):
+     bash scripts/test_disaster_recovery.sh
+
+3. Demo DevOps CI/CD & Rolling Upgrade khong Downtime (Diem cong Bonus):
+     bash scripts/run_cicd_pipeline.sh
+
+4. Xuat file Ket qua Nghiem thu Thuc te de dan vao Bao cao PDF:
+     bash scripts/generate_final_report_evidence.sh
+     -> Mo xem file: docs/KET_QUA_NGHIEM_THU_THUC_TE.md
+
+5. Kiem tra bang diem tong hop toan bo 6 bai:
+     bash scripts/verify_all.sh
+
+6. (Tuy chon) Lien ket Cloud Dropbox cho chuan 3-2-1 Offsite:
+     bash scripts/setup_dropbox.sh
+     bash scripts/backup_boddb.sh
+
+7. (Tuy chon) Demo them mang o dia RAID 5 (3 o dia ao):
+     sudo bash scripts/setup_raid5.sh
+
+* Tai lieu bao cao & kich ban quay video da soan san trong thu muc docs/:
+  - docs/BAO_CAO_DO_AN_CUOI_KY.md    (Mau Bao cao nop PDF)
+  - docs/KICH_BAN_DEMO_VIDEO.md      (Kich ban quay Video 15-20 phut tung phut)
+
+================================================================================
+PHAN 7: CAC LENH QUAN LY & XU LY LOI THUONG GAP TREN UBUNTU VMWARE
+--------------------------------------------------------------------------------
+1. Xem danh sach container dang chay:
+     sudo docker ps
+
+2. Xem log neu web bi loi:
+     sudo docker compose -f compose.ha.yaml logs -f nginx web1 web2 db
+
+3. Tam dung toan bo Docker container (khi khong dung):
+     sudo docker compose -f compose.ha.yaml down
+
+4. Bat lai toan bo he thong sau khi khoi dong lai (Reboot) may ao Ubuntu:
+   (Vi cac o ao loop RAID/Bonding/VLAN/NFS/iSCSI can kich hoat lai sau khi reboot)
+     cd ~/test-bookkistore-main
+     bash run_all_full.sh
+   (Cac script deu da viet an toan, chay lai se tu dong mount lai nhanh trong vai giay
+    ma KHONG lam mat du lieu va KHONG cai lai tu dau!)
+
+5. Neu gap loi "permission denied while trying to connect to the Docker daemon":
+     newgrp docker
+     (Hoac them chu "sudo" truoc cac lenh docker)
+
+6. Neu bi loi "\r: command not found" (truong hop copy file bi doi sang CRLF):
+     sed -i 's/\r$//' start.sh run_all_full.sh scripts/*.sh
+
+7. Xem dia chi IP cua may ao Ubuntu de truy cap tu trinh duyet Windows:
+     hostname -I
+   Sau do tren Windows mo: http://<IP_UBUNTU>:8080
+
+================================================================================
+                             CHUC BAN DEMO THANH CONG!
+================================================================================

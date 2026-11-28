@@ -1,0 +1,33 @@
+name: Bookstore Proxmox DevOps CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  validate-infrastructure:
+    name: Validate Scripts, Compose & Docker Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Check Bash scripts syntax (bash -n)
+        run: |
+          for f in start.sh run_all_full.sh scripts/*.sh; do
+            echo "Checking syntax of $f ..."
+            bash -n "$f"
+          done
+
+      - name: Validate Docker Compose YAML (Single & HA)
+        run: |
+          cp .env.example .env
+          docker compose -f compose.yaml config -q
+          docker compose -f compose.ha.yaml config -q
+
+      - name: Build Laravel Web Application Docker Image
+        run: |
+          docker build -t bookstore-web:ci ./web
