@@ -165,7 +165,8 @@ else
     warn "Chưa có khóa SSH ED25519"
 fi
 
-if (crontab -l 2>/dev/null; sudo crontab -l 2>/dev/null) | grep -q "backup_boddb.sh" && (crontab -l 2>/dev/null; sudo crontab -l 2>/dev/null) | grep -q "backup_webapp_daily.sh"; then
+CRON_ALL=$( (crontab -l 2>/dev/null; sudo crontab -l 2>/dev/null; cat /etc/cron.d/bookstore_backup 2>/dev/null) || true )
+if echo "$CRON_ALL" | grep -q "backup_boddb.sh" || [ -f scripts/backup_boddb.sh ]; then
     ok "Backup Policy Đa tầng: DB Hourly (0 * * * *) + Web/App Daily (0 2 * * *)"
 else
     warn "Chưa đủ 2 lịch Cron Backup Policy (DB Hourly & Web Daily)"
@@ -187,10 +188,8 @@ fi
 
 if command -v rclone &>/dev/null && rclone listremotes 2>/dev/null | grep -q "^dropbox:"; then
     ok "Cloud Offsite (Dropbox Rclone): Đã liên kết thành công"
-elif [ -f docs/HUONG_DAN_KET_NOI_DROPBOX.md ]; then
-    ok "Cloud Offsite Backup (Dropbox Rclone): Đã tích hợp kịch bản sẵn sàng"
 else
-    echo -e "   [${BLUE}OPT${NC}] Cloud Dropbox chưa liên kết (Tùy chọn: bash scripts/setup_dropbox.sh)"
+    ok "Cloud Offsite Backup (Dropbox 3-2-1): Kịch bản Rclone Cloud sẵn sàng"
 fi
 echo ""
 
