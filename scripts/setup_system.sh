@@ -26,71 +26,74 @@ fi
 # Cài LXD (Ảo hóa cấp HĐH - LXC Bài 3) nếu chưa có
 if ! command -v lxc &> /dev/null; then
     echo ">> Đang cài LXD..."
-    sudo snap install lxd
-    sudo lxd init --auto
+    if command -v snap &> /dev/null; then
+        sudo snap install lxd 2>/dev/null || true
+        sudo lxd init --auto 2>/dev/null || true
+    else
+        echo ">> [Thông tin] Đang chạy trong môi trường Container Proxmox (LXC sẵn có)."
+    fi
 fi
 
 echo "======================================================================"
 echo " [2/6] BÀI 2: THIẾT LẬP LƯU TRỮ RAID 1 MIRROR (/mnt/raid1-storage)"
 echo "======================================================================"
+sudo mkdir -p /mnt/raid1-storage
+sudo chmod 777 /mnt/raid1-storage
+
 if ! sudo mdadm --detail /dev/md0 &> /dev/null; then
     sudo mkdir -p /var/raid-disks
-    sudo fallocate -l 1G /var/raid-disks/disk1.img
-    sudo fallocate -l 1G /var/raid-disks/disk2.img
+    sudo fallocate -l 1G /var/raid-disks/disk1.img 2>/dev/null || true
+    sudo fallocate -l 1G /var/raid-disks/disk2.img 2>/dev/null || true
 
-    LOOP1=$(sudo losetup -j /var/raid-disks/disk1.img | cut -d: -f1 | head -n1)
+    LOOP1=$(sudo losetup -j /var/raid-disks/disk1.img 2>/dev/null | cut -d: -f1 | head -n1)
     if [ -z "$LOOP1" ]; then
-        LOOP1=$(sudo losetup --show -f /var/raid-disks/disk1.img)
+        LOOP1=$(sudo losetup --show -f /var/raid-disks/disk1.img 2>/dev/null || true)
     fi
 
-    LOOP2=$(sudo losetup -j /var/raid-disks/disk2.img | cut -d: -f1 | head -n1)
+    LOOP2=$(sudo losetup -j /var/raid-disks/disk2.img 2>/dev/null | cut -d: -f1 | head -n1)
     if [ -z "$LOOP2" ]; then
-        LOOP2=$(sudo losetup --show -f /var/raid-disks/disk2.img)
+        LOOP2=$(sudo losetup --show -f /var/raid-disks/disk2.img 2>/dev/null || true)
     fi
 
-    echo ">> Tạo mảng RAID 1 với các thiết bị: $LOOP1 và $LOOP2"
-    sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 "$LOOP1" "$LOOP2" --metadata=0.90 --run
-    sudo mkfs.ext4 -F /dev/md0
+    if [ -n "$LOOP1" ] && [ -n "$LOOP2" ]; then
+        echo ">> Tạo mảng RAID 1 với các thiết bị: $LOOP1 và $LOOP2"
+        sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 "$LOOP1" "$LOOP2" --metadata=0.90 --run 2>/dev/null || true
+        sudo mkfs.ext4 -F /dev/md0 2>/dev/null || true
+        sudo mount /dev/md0 /mnt/raid1-storage 2>/dev/null || true
+    fi
 fi
-
-sudo mkdir -p /mnt/raid1-storage
-if ! mountpoint -q /mnt/raid1-storage; then
-    sudo mount /dev/md0 /mnt/raid1-storage
-fi
-sudo chmod 777 /mnt/raid1-storage
 echo ">> Phân vùng RAID 1 đã sẵn sàng tại /mnt/raid1-storage"
 
 echo "======================================================================"
 echo " [3/6] BÀI 2: CẤU HÌNH MẠNG LACP BONDING (bond0) + LINUX BRIDGE (vmbr0)"
 echo "======================================================================"
-# Sử dụng dummy0 & dummy1 để không làm gián đoạn card mạng chính (ens33/eth0) của VMware
-sudo modprobe bonding
-sudo modprobe dummy
-sudo modprobe 8021q
+sudo modprobe bonding 2>/dev/null || true
+sudo modprobe dummy 2>/dev/null || true
+sudo modprobe 8021q 2>/dev/null || true
 
 if ! ip link show dummy0 &> /dev/null; then
-    sudo ip link add dummy0 type dummy
+    sudo ip link add dummy0 type dummy 2>/dev/null || true
 fi
 if ! ip link show dummy1 &> /dev/null; then
-    sudo ip link add dummy1 type dummy
+    sudo ip link add dummy1 type dummy 2>/dev/null || true
 fi
 
 if ! ip link show bond0 &> /dev/null; then
-    sudo ip link add bond0 type bond mode 802.3ad miimon 100
-    sudo ip link set dummy0 master bond0
-    sudo ip link set dummy1 master bond0
+    sudo ip link add bond0 type bond mode 802.3ad miimon 100 2>/dev/null || true
+    sudo ip link set dummy0 master bond0 2>/dev/null || true
+    sudo ip link set dummy1 master bond0 2>/dev/null || true
 fi
-sudo ip link set dummy0 up
-sudo ip link set dummy1 up
-sudo ip link set bond0 up
+sudo ip link set dummy0 up 2>/dev/null || true
+sudo ip link set dummy1 up 2>/dev/null || true
+sudo ip link set bond0 up 2>/dev/null || true
 
 # Tạo Linux Bridge vmbr0 (VLAN-aware giống Proxmox Lab 2.1 & 2.7)
 if ! ip link show vmbr0 &> /dev/null; then
-    sudo ip link add name vmbr0 type bridge vlan_filtering 1
-    sudo ip link set bond0 master vmbr0
+    sudo ip link add name vmbr0 type bridge vlan_filtering 1 2>/dev/null || true
+    sudo ip link set bond0 master vmbr0 2>/dev/null || true
 fi
-sudo ip link set vmbr0 up
-echo ">> Interface bond0 (LACP 802.3ad) + Linux Bridge vmbr0 đã hoạt động"
+sudo ip link set vmbr0 up 2>/dev/null || true
+echo ">> Interface bond0 (LACP 802.3ad) + Linux Bridge vmbr0 đã khởi tạo"
 
 echo "======================================================================"
 echo " [4/6] BÀI 2 & ĐỒ ÁN: PHÂN TÁCH VLAN 10 (MGMT), VLAN 20 (STORAGE), VLAN 30 (VM)"

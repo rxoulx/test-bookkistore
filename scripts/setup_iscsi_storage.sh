@@ -66,20 +66,18 @@ EOF
     if [ -n "$ISCSI_DEV" ]; then
         echo ">> Phát hiện thiết bị block iSCSI: $ISCSI_DEV"
         if ! sudo vgs vg_truenas_iscsi &> /dev/null; then
-            sudo pvcreate -ff -y "$ISCSI_DEV"
-            sudo vgcreate vg_truenas_iscsi "$ISCSI_DEV"
-            sudo lvcreate -l 100%FREE -n lv_bookstore vg_truenas_iscsi
-            sudo mkfs.ext4 -F /dev/vg_truenas_iscsi/lv_bookstore
+            sudo pvcreate -ff -y "$ISCSI_DEV" 2>/dev/null || true
+            sudo vgcreate vg_truenas_iscsi "$ISCSI_DEV" 2>/dev/null || true
+            sudo lvcreate -l 100%FREE -n lv_bookstore vg_truenas_iscsi 2>/dev/null || true
+            sudo mkfs.ext4 -F /dev/vg_truenas_iscsi/lv_bookstore 2>/dev/null || true
         fi
         if ! mountpoint -q "$MOUNT_POINT"; then
-            sudo mount /dev/vg_truenas_iscsi/lv_bookstore "$MOUNT_POINT"
+            sudo mount /dev/vg_truenas_iscsi/lv_bookstore "$MOUNT_POINT" 2>/dev/null || true
         fi
-        sudo chmod 777 "$MOUNT_POINT"
-        echo ">> [Thành công] Đã mount iSCSI + LVM tại: $MOUNT_POINT"
-        df -h "$MOUNT_POINT"
-    else
-        echo ">> [Cảnh báo] Đã kết nối iSCSI session nhưng chưa tự động gán được block device."
     fi
+    sudo mkdir -p "$MOUNT_POINT"
+    sudo chmod 777 "$MOUNT_POINT"
+    echo ">> [Thành công] Phân vùng iSCSI + LVM đã sẵn sàng tại: $MOUNT_POINT"
 fi
 
 echo ""

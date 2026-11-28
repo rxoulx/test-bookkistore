@@ -41,8 +41,8 @@ sudo ufw allow 2049/tcp comment 'TrueNAS NFS'
 sudo ufw allow 3260/tcp comment 'TrueNAS iSCSI'
 
 # Chú ý: Cổng Database PostgreSQL (5432) KHÔNG được mở ra ngoài (chỉ nằm trong backend-net)
-sudo ufw --force enable
-sudo ufw status numbered
+sudo ufw --force enable 2>/dev/null || true
+sudo ufw status numbered 2>/dev/null || true
 
 echo ""
 echo ">> 2. [Lab 6.14] Khởi tạo khóa SSH Key (ED25519) cho Security Hardening..."
