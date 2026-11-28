@@ -1,9 +1,10 @@
 #!/bin/bash
-set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR"
+
+systemctl start docker 2>/dev/null || service docker start 2>/dev/null || true
 
 echo "======================================================================"
 echo " [BÀI 5] KHỞI CHẠY HẠ TẦNG HIGH AVAILABILITY (HA) & LOAD BALANCING"

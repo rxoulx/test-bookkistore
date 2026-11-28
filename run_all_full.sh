@@ -1,5 +1,4 @@
 #!/bin/bash
-set -e
 
 # ==============================================================================
 # MASTER SCRIPT: TRIỂN KHAI FULL 100% GIÁO TRÌNH PROXMOX 2026 + ĐỒ ÁN CUỐI KỲ

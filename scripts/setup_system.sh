@@ -1,5 +1,4 @@
 #!/bin/bash
-set -e
 
 echo "======================================================================"
 echo " [1/6] BÀI 1 & 3: CÀI ĐẶT HỆ THỐNG, TIMEZONE, NTP, GUEST AGENT & TOOLS"
